@@ -92,6 +92,8 @@ def main():
         print(f"{company['company_slug']:<16} {run['status']:<8} {run['n_postings']:>5} postings  {run['duration_ms']:>6} ms")
 
     failed = [r["company_slug"] for r in run_rows if r["status"] == "failed"]
+    # Fresh client: after ~10 idle minutes of extracting, the old one's token refresh hit a closed connection (2026-11-20, -21).
+    client = bigquery.Client(project=project)
     if posting_rows:
         load_postings(client, dataset, snapshot_date, posting_rows)
     load_runs(client, dataset, run_rows)
