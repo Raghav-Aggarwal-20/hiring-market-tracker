@@ -3,6 +3,7 @@
 Returns postings as the API sent them, minus large description fields.
 All renaming, typing and cleaning happens in dbt, not here.
 """
+import ssl
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -25,10 +26,17 @@ WORKDAY_PAGE = 20
 WORKDAY_MAX_DETAILS = 1500
 
 
+class _StdlibTLSAdapter(HTTPAdapter):
+    # Workday's firewall 429s urllib3's own TLS settings host-wide since 2026-11-28; Python's defaults get 200.
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["ssl_context"] = ssl.create_default_context()
+        super().init_poolmanager(*args, **kwargs)
+
+
 def _session():
     session = requests.Session()
     retry = Retry(total=3, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504, 520, 521, 522, 524), allowed_methods=("GET", "POST"))  # Workday search is a read-only POST
-    session.mount("https://", HTTPAdapter(max_retries=retry))
+    session.mount("https://", _StdlibTLSAdapter(max_retries=retry))
     session.headers["User-Agent"] = USER_AGENT
     return session
 
