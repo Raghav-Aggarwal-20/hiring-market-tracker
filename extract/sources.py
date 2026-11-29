@@ -75,6 +75,7 @@ def _workday_detail(base, external_path):
     response.raise_for_status()
     info = response.json()["jobPostingInfo"]
     info.pop("jobDescription", None)
+    info.pop("id", None)  # Workday's internal id would overwrite the externalPath id (bug until 2026-11-29)
     return info
 
 

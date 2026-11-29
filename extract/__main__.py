@@ -21,7 +21,7 @@ SEED_PATH = Path(__file__).resolve().parent.parent / "dbt" / "seeds" / "companie
 def known_workday_ids(client, dataset):
     """Workday postings that already have detail fields loaded, by company, so they aren't fetched again."""
     sql = f"""
-        select company_slug, array_agg(distinct posting_id) as ids
+        select company_slug, array_agg(distinct json_value(payload, '$.externalPath')) as ids  -- posting_id held Workday's hex id until 2026-11-29
         from `{client.project}.{dataset}.job_postings`
         where ats = 'workday' and json_value(payload, '$.startDate') is not null
         group by company_slug

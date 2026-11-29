@@ -4,7 +4,10 @@
 
 with source as (
 
-    select * from {{ source('raw', 'job_postings') }}
+    -- externalPath is the posting id. Rows before 2026-11-29 stored Workday's internal id instead whenever the
+    -- detail call succeeded, so the same posting flipped between two ids; the path is in every row's payload.
+    select * except (posting_id), json_value(payload, '$.externalPath') as posting_id
+    from {{ source('raw', 'job_postings') }}
     where ats = 'workday'
 
 ),
