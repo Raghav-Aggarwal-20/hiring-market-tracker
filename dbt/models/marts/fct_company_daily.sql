@@ -19,16 +19,33 @@ lifecycle as (
 
 ),
 
+latest_attributes as (
+
+    select posting_key, is_data_role, workplace_type
+    from postings
+    qualify row_number() over (partition by posting_key order by snapshot_date desc) = 1
+
+),
+
+-- Open from first sighting until the closing day, including days a board's listing briefly dropped the posting,
+-- so open counts move by exactly new minus closed. A gap day borrows the posting's latest attributes.
 open_counts as (
 
     select
-        company_slug,
-        snapshot_date,
+        d.company_slug,
+        d.snapshot_date,
         count(*) as open_postings,
-        countif(is_data_role) as open_data_roles,
-        countif(workplace_type = 'remote') as open_remote_postings
-    from postings
-    group by company_slug, snapshot_date
+        countif(coalesce(p.is_data_role, a.is_data_role)) as open_data_roles,
+        countif(coalesce(p.workplace_type, a.workplace_type) = 'remote') as open_remote_postings
+    from company_days as d
+    inner join lifecycle as l
+        on l.company_slug = d.company_slug
+        and d.snapshot_date >= l.first_seen_date
+        and (l.closed_date is null or d.snapshot_date < l.closed_date)
+    inner join latest_attributes as a on a.posting_key = l.posting_key
+    left join postings as p on p.posting_key = l.posting_key and p.snapshot_date = d.snapshot_date
+    where d.is_successful
+    group by d.company_slug, d.snapshot_date
 
 ),
 
