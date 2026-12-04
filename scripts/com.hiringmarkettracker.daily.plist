@@ -11,6 +11,7 @@
   <array>
     <dict><key>Hour</key><integer>11</integer><key>Minute</key><integer>0</integer></dict>
     <dict><key>Hour</key><integer>14</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>17</integer><key>Minute</key><integer>0</integer></dict>
   </array>
   <key>StandardOutPath</key><string>__REPO__/logs/daily_local.log</string>
   <key>StandardErrorPath</key><string>__REPO__/logs/daily_local.log</string>
