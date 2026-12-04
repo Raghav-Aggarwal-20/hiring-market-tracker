@@ -21,28 +21,39 @@ Companies publish every open role on public ATS job boards, but a board only sho
 | BI and visualization | Looker Studio (Google Data Studio), Plotly dashboard built from tested report tables |
 | Recruiting data | Greenhouse, Ashby and Workday career-site APIs, requisition IDs, posting lifecycle, a Harvest-schema recruiting funnel (stage conversion, time to fill, source) |
 
-## What it shows (snapshot of 2026-12-03)
+## What it shows (snapshot of 2026-12-04)
 
-- 7,172 open postings across 34 companies in four industry groups: data and AI, dev tools and observability, HR tech and analytics, fintech and consumer. 179 are data and analytics roles (analyst, analytics engineer, data scientist, data engineer, BI).
-- Median posting age is 41 days. Sigma Computing's median is 176 days.
-- Of the 4,264 postings that state a workplace, 40% are remote. 41% of postings don't state one at all; PayPal, Elastic, Culture Amp and Greenhouse never do.
+- 7,148 open postings across 34 companies in four industry groups: data and AI, dev tools and observability, HR tech and analytics, fintech and consumer. 177 are data and analytics roles (analyst, analytics engineer, data scientist, data engineer, BI).
+- Median posting age is 38 days. Sigma Computing's median is 177 days.
+- Of the 4,262 postings that state a workplace, 40% are remote. 40% of postings don't state one at all; PayPal, Elastic, Culture Amp and Greenhouse never do.
 
-## First month (2026-11-03 to 2026-12-03)
+## First month (2026-11-03 to 2026-12-04)
 
-30 daily snapshots. 10,501 distinct postings seen, 3,329 of them closed.
+31 daily snapshots. 10,626 distinct postings seen, 3,478 of them closed.
 
-- **Steady totals, uneven groups.** The 30 companies tracked since day one went from 5,409 to 5,494 open postings (+1.6%). HR tech and analytics fell 9% (381 to 347) while data and AI grew 5% (1,977 to 2,078).
-- **Mastercard pulled 380 postings in three weeks.** It went from 858 on 2026-11-13 to 478 on 2026-12-03 (−44%), with more closures than openings on most days, including 127 on 2026-11-30. The other Workday companies moved the other way: PayPal 330 to 415, CrowdStrike 376 to 436.
-- **Biggest movers since day one:** Cloudflare (467 to 543) and MongoDB (360 to 433) grew most; Elastic (413 to 359) and Anthropic (679 to 648) shrank most.
-- **New postings that close, close fast.** 3,167 postings opened after each company's first tracked day. 568 have closed so far, with a median of 7 days listed. Postings still open are left out, so this skews short and will lengthen as the history grows.
-- **The latest week (2026-11-26 to 2026-12-03):** open postings fell 214 (−2.9%), with 814 opened and 1,028 closed. Mastercard alone fell 244. The dashboard's "What changed this week" section recomputes this every day.
+- **Steady totals, uneven groups.** The 30 companies tracked since day one went from 5,409 to 5,491 open postings (+1.5%). HR tech and analytics fell 9% (381 to 347) while data and AI grew 6% (1,977 to 2,089).
+- **Mastercard pulled 386 postings in three weeks.** It went from 858 on 2026-11-13 to 472 on 2026-12-04 (−45%), with more closures than openings on most days, including 126 on 2026-11-30. The other Workday companies moved the other way: PayPal 330 to 413, CrowdStrike 376 to 424.
+- **Biggest movers since day one:** Cloudflare (467 to 537) and MongoDB (360 to 428) grew most; Elastic (413 to 362) and Anthropic (679 to 654) shrank most.
+- **New postings that close, close fast.** 3,292 postings opened after each company's first tracked day. 611 have closed so far, with a median of 7 days listed. Postings still open are left out, so this skews short and will lengthen as the history grows.
+
+## What changed this week (2026-11-27 to 2026-12-04)
+
+The dashboard writes this section from the data every day. Each company is compared with its own latest snapshot a week earlier, so a company whose extract failed on the base day still counts.
+
+- **The net change hides the churn.** Open postings fell 202 (−2.7%), from 7,350 to 7,148. Underneath, 864 postings went up and 1,066 came down: 15% of last week's postings were replaced or removed in seven days.
+- **One company drove most of the drop.** Mastercard fell 210 (682 to 472), more than the whole net decline. CrowdStrike (+48) and PayPal (+32) grew the most.
+- **More companies shrank than grew:** 11 grew, 22 shrank, 1 held steady.
+- **By function, engineering moved most:** 2,462 to 2,413 (−49).
+- Dec 2 had no extract. Postings that closed that day are counted on Dec 3, so the weekly totals still hold.
+
+One week is a noisy window (this one starts the day after Thanksgiving), so these are signals to check, not trends.
 
 ## Workday companies (added 2026-11-13)
 
 Workday, CrowdStrike, PayPal and Mastercard post through Workday career sites. Their first snapshot added 1,925 open postings.
 
-- Mastercard joined with the largest board of all 34 companies (858 postings) and has cut it to 478 since. PayPal now has the most data and analytics roles (41, 10% of its postings).
-- Their median posting age is 20 days (Mastercard 35), against 50 for the original 30. Workday's `startDate` can reset when a role is reposted, so read it as days since last posted.
+- Mastercard joined with the largest board of all 34 companies (858 postings) and has cut it to 472 since. PayPal now has the most data and analytics roles (40, 10% of its postings).
+- Their median posting age is 21 days, against 50 for the original 30. Workday's `startDate` can reset when a role is reposted, so read it as days since last posted.
 - PayPal never states remote, hybrid or onsite; Workday does on every posting.
 - They are left out of the day-by-day trend until they have their own history, so their arrival doesn't read as hiring growth.
 
@@ -62,7 +73,7 @@ The rates behind the synthetic data are mine (for example, referrals pass the fi
 - **A posting coming down is not a hire.** "Closed" means it disappeared from the board. It could have been filled, paused or cancelled, and nothing here measures hires.
 - **A failed load must never look like closures.** A posting closes only on a later day when its company's extract succeeded. Otherwise one bad API call would look like a hiring freeze.
 - **Day one is a baseline.** Every posting is "new" in the first snapshot, so new-posting counts start on day two.
-- **Missing data is a finding.** 41% of postings don't say whether they are remote, hybrid or onsite (2026-12-03). Remote share is calculated only on postings that state it, and the gap is reported as its own metric.
+- **Missing data is a finding.** 40% of postings don't say whether they are remote, hybrid or onsite (2026-12-04). Remote share is calculated only on postings that state it, and the gap is reported as its own metric.
 - **The source systems contradict themselves.** Ashby's `isRemote` and `workplaceType` can disagree (Notion lists roles as remote and hybrid at once), so `workplaceType` wins. Ashby also returns unlisted postings (41 on 2026-11-09), which are excluded.
 - **A posting is not a requisition.** Fivetran's 227 postings since 2026-11-03 belong to 142 requisitions; 35 requisitions are posted 2 to 8 times, usually once per location. Counting postings overstates openings, so the funnel is keyed on the requisition. The free-text `requisition_id` can't be trusted on its own either: Airbnb fills it with placeholders ("ONE" is shared by 249 unrelated jobs, "MULTI" by 34) and Grafana Labs uses "99999", so a value shared by three or more distinct jobs is treated as missing.
 - **Departments don't line up across companies.** Function comes from a classification seed on department and title, tested against hand-labeled cases.
