@@ -42,7 +42,7 @@ Companies publish every open role on public ATS job boards, but a board only sho
 Workday, CrowdStrike, PayPal and Mastercard post through Workday career sites. Their first snapshot added 1,925 open postings.
 
 - Mastercard joined with the largest board of all 34 companies (858 postings) and has cut it to 478 since. PayPal now has the most data and analytics roles (41, 10% of its postings).
-- Their median posting age is 16 to 25 days, against 48 for the original 30. Workday's `startDate` can reset when a role is reposted, so read it as days since last posted.
+- Their median posting age is 20 days (Mastercard 35), against 50 for the original 30. Workday's `startDate` can reset when a role is reposted, so read it as days since last posted.
 - PayPal never states remote, hybrid or onsite; Workday does on every posting.
 - They are left out of the day-by-day trend until they have their own history, so their arrival doesn't read as hiring growth.
 
@@ -112,7 +112,7 @@ The job-board APIs only return what is open right now, so history comes from sto
 Classification is rule-based and lives in seeds and macros, so it can be reviewed and tested:
 
 - **Data role:** title phrases such as "data analyst" or "analytics engineer", split into six families. Business analyst titles are tagged but not counted. Full definitions: [`docs/metric_definitions.md`](docs/metric_definitions.md).
-- **Function:** prioritized regex rules in `function_rules.csv`, applied to the title first and then to the department. 1.7% of postings end up as "other".
+- **Function:** prioritized regex rules in `function_rules.csv`, applied to the title first and then to the department. 3.8% of postings end up as "other".
 - **Workplace:** the ATS field if present, otherwise the location text, otherwise "not stated".
 - **Usable pay:** USD, annual, between $20K and $2M, min ≤ max, and not a sales on-target-earnings range.
 
