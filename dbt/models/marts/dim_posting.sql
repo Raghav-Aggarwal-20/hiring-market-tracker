@@ -33,10 +33,11 @@ select
     p.employment_type,
     p.job_url,
 
-    date(p.published_at) as published_date,
+    -- Capped at first sighting: Workday's startDate can be a day ahead of when the posting is already live (2026-12-03).
+    least(date(p.published_at), l.first_seen_date) as published_date,
     p.req_open_date,
     -- "Reported" because a repost resets the ATS publish date; this is age since the latest publish.
-    date_diff(coalesce(l.closed_date, l.last_seen_date), date(p.published_at), day) as reported_age_days,
+    date_diff(coalesce(l.closed_date, l.last_seen_date), least(date(p.published_at), l.first_seen_date), day) as reported_age_days,
 
     p.salary_min,
     p.salary_max,

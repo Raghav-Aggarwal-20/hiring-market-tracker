@@ -55,6 +55,22 @@ renamed as (
 
     from source
 
+),
+
+-- Some boards fill requisition_id with a placeholder shared by unrelated jobs (Airbnb "ONE", "MULTI"; Grafana
+-- "99999"). A value used by 3+ distinct jobs at one company is not a requisition, so it becomes NULL.
+placeholder_requisitions as (
+
+    select company_slug, requisition_id
+    from renamed
+    where requisition_id is not null
+    group by company_slug, requisition_id
+    having count(distinct internal_job_id) >= 3
+
 )
 
-select * from renamed
+select
+    r.* replace (if(p.requisition_id is null, r.requisition_id, null) as requisition_id)
+from renamed as r
+left join placeholder_requisitions as p
+    on p.company_slug = r.company_slug and p.requisition_id = r.requisition_id
