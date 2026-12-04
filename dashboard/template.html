@@ -103,6 +103,24 @@
   .chip .name { font-weight: 600; }
   .chip .meta { color: var(--muted); font-size: 12px; }
   footer { color: var(--muted); font-size: 12px; margin-top: 20px; }
+
+  /* What changed this week */
+  .week { margin-bottom: 16px; }
+  .week-top { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 6px; }
+  @media (min-width: 1000px) { .week-top { grid-template-columns: 3fr 2fr; } }
+  .story { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .story li { padding: 8px 12px; border-left: 3px solid var(--blue); background: #F7F9FC; border-radius: 0 8px 8px 0; }
+  .story li.note { border-left-color: var(--gray); background: #FAFAF8; color: var(--ink-2); font-size: 12.5px; }
+  .stats { display: grid; gap: 8px; grid-template-columns: repeat(2, 1fr); align-content: start; }
+  .stat { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .stat .label { color: var(--ink-2); font-size: 12px; }
+  .stat .value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .up { color: #0B6B47; } .down { color: #B23C0E; }
+  .week-bottom { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 14px; }
+  @media (min-width: 1000px) { .week-bottom { grid-template-columns: 3fr 2fr; } }
+  #week-table tbody tr { cursor: pointer; }
+  #week-table tr.sel { background: #FDF5E0; }
+  .sub-h { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -126,6 +144,19 @@
 <div class="wrap lift">
   <div class="grid" id="kpis"></div>
   <div class="grid insights" id="insights"></div>
+
+  <section class="card week" id="week-card">
+    <h2>What changed this week</h2>
+    <div class="hint" id="week-hint"></div>
+    <div class="week-top">
+      <ul class="story" id="week-story"></ul>
+      <div class="stats" id="week-stats"></div>
+    </div>
+    <div class="week-bottom">
+      <div><div class="sub-h">Biggest weekly movers</div><div class="table-wrap"><table id="week-table"></table></div></div>
+      <div><div class="sub-h">Change by function</div><div id="week-fn"></div></div>
+    </div>
+  </section>
 
   <div class="grid">
     <section class="card half">
@@ -472,7 +503,105 @@ function funnel() {
     xaxis: { tickformat: ".0%", fixedrange: true, gridcolor: "#EEEDE8" }, yaxis: { autorange: "reversed", fixedrange: true } }, CONFIG);
 }
 
-function render() { kpis(); insights(); trend(); flow(); movers(); heatmap(); workplace(); bubble(); familiesChart(); roles(); health(); }
+// ---------- What changed this week ----------
+const FN_LABELS = { engineering: "Engineering", sales: "Sales", data_analytics: "Data & analytics", people_hr: "People/HR", customer: "Customer",
+                    marketing: "Marketing", product_design: "Product & design", g_and_a: "G&A", other: "Other" };
+const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "±") + fmt(Math.abs(n));
+const signedPct = x => x == null || !isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "±") + (Math.abs(x) * 100).toFixed(1) + "%";
+const cls = n => n > 0 ? "up" : n < 0 ? "down" : "";
+function weekWindow() {
+  const last = DAYS[DAYS.length - 1], target = new Date(Date.parse(last + "T00:00:00Z") - 7 * 864e5).toISOString().slice(0, 10);
+  // The latest snapshot a week or more back; with under a week of data, the first snapshot.
+  const base = [...DAYS].reverse().find(d => d <= target) || DAYS[0];
+  return { base, last, target };
+}
+function weekMoves(rows, w) {
+  const by = {};
+  rows.forEach(r => (by[r.company_name] ??= []).push(r));
+  return Object.entries(by).map(([c, rs]) => {
+    const end = rs.find(r => r.day === w.last);
+    // Each company's own latest snapshot a week back, so a company that failed on the base day still compares.
+    const start = rs.filter(r => r.day <= w.target).sort((p, q) => q.day < p.day ? -1 : 1)[0] || rs.filter(r => r.day === w.base)[0];
+    if (!end || !start) return null;  // late start or failed last day: no honest comparison
+    const between = rs.filter(r => r.day > start.day && r.day <= w.last);
+    const opened = between.reduce((t, r) => t + (r.new_n || 0), 0), closed = between.reduce((t, r) => t + (r.closed || 0), 0);
+    return { c, base: start.day, a: start.open, b: end.open, opened, closed, d: end.open - start.open, p: start.open ? (end.open - start.open) / start.open : null };
+  }).filter(Boolean);
+}
+function week() {
+  const w = weekWindow(), all = weekMoves(inLens(DATA.daily), w);
+  const ms = state.company ? all.filter(m => m.c === state.company) : all;
+  const tot = k => ms.reduce((t, m) => t + m[k], 0), A = tot("a"), B = tot("b"), opened = tot("opened"), closed = tot("closed");
+  const scope = state.company ? esc(state.company) : state.lens ? esc(state.lens) : "All tracked companies";
+  document.getElementById("week-hint").textContent =
+    `${shortDay(w.base)} → ${shortDay(w.last)}. One week is a noisy window: holidays, reposting and year-end planning all move posting counts, so read these as signals to check, not trends.`;
+
+  const story = [];
+  if (!ms.length) story.push(`<li class="note">No snapshot a week apart for this selection yet.</li>`);
+  else {
+    story.push(`<li><b>${scope}</b>: open postings went ${fmt(A)} → ${fmt(B)} (<b class="${cls(B - A)}">${signed(B - A)}</b>, ${signedPct(A ? (B - A) / A : null)}).</li>`);
+    story.push(`<li><b>${fmt(opened)}</b> postings opened and <b>${fmt(closed)}</b> closed, so ${pct(A ? closed / A : null)} of last week's postings came down${opened + closed > 4 * Math.abs(B - A) ? ", far more movement than the net change shows" : ""}.</li>`);
+    if (state.company) {
+      const rank = [...all].sort((p, q) => q.d - p.d).findIndex(m => m.c === state.company) + 1;
+      story.push(`<li>Ranks <b>${rank} of ${all.length}</b> ${state.lens ? "in " + esc(state.lens) : "tracked companies"} by weekly change in open postings.</li>`);
+    } else if (ms.length > 1) {
+      const up = [...ms].sort((p, q) => q.d - p.d)[0], dn = [...ms].sort((p, q) => p.d - q.d)[0];
+      const nUp = ms.filter(m => m.d > 0).length, nDn = ms.filter(m => m.d < 0).length;
+      const parts = [up.d > 0 && `Biggest increase: <b>${esc(up.c)}</b> <span class="up">${signed(up.d)}</span> (${signedPct(up.p)}).`,
+                     dn.d < 0 && `Biggest drop: <b>${esc(dn.c)}</b> <span class="down">${signed(dn.d)}</span> (${signedPct(dn.p)}).`].filter(Boolean);
+      if (parts.length) story.push(`<li>${parts.join(" ")}</li>`);
+      story.push(`<li>${nUp} compan${nUp === 1 ? "y" : "ies"} grew, ${nDn} shrank, ${ms.length - nUp - nDn} held steady.</li>`);
+    }
+    const fns = weekFunctions(w, ms);
+    const early = ms.filter(m => m.base !== w.base);
+    if (early.length) story.push(`<li class="note">${early.length === 1 ? esc(early[0].c) + " has" : early.length + " companies have"} no snapshot on ${shortDay(w.base)}, so ${early.length === 1 ? "it compares" : "they compare"} against ${early.length === 1 ? shortDay(early[0].base) : "their latest earlier snapshot"}.</li>`);
+    const big = [...fns].sort((p, q) => Math.abs(q.d) - Math.abs(p.d))[0];
+    if (big && big.d) story.push(`<li>By function, <b>${big.label}</b> moved most: ${fmt(big.a)} → ${fmt(big.b)} (<span class="${cls(big.d)}">${signed(big.d)}</span>).</li>`);
+    // Calendar days in the window with no snapshot at all, and company-days that failed.
+    const missing = [];
+    for (let t = Date.parse(w.base + "T00:00:00Z") + 864e5; t < Date.parse(w.last + "T00:00:00Z"); t += 864e5) {
+      const d = new Date(t).toISOString().slice(0, 10); if (!DAYS.includes(d)) missing.push(shortDay(d));
+    }
+    if (missing.length) story.push(`<li class="note">No extract on ${missing.join(", ")}. Postings that closed then are counted on the next successful day, so the weekly totals still hold.</li>`);
+    weekFnChart(fns);
+  }
+  document.getElementById("week-story").innerHTML = story.join("");
+
+  const stats = [["Net change", ms.length ? signed(B - A) : "–", cls(B - A)], ["Weekly change", ms.length ? signedPct(A ? (B - A) / A : null) : "–", cls(B - A)],
+                 ["Opened", fmt(opened), "up"], ["Closed", fmt(closed), "down"]];
+  document.getElementById("week-stats").innerHTML = stats.map(([l, v, c]) => `<div class="stat"><div class="label">${l}</div><div class="value ${c}">${v}</div></div>`).join("");
+
+  const top = [...all].sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 8);
+  if (state.company && !top.some(m => m.c === state.company)) top.push(...all.filter(m => m.c === state.company));
+  document.getElementById("week-table").innerHTML =
+    `<thead><tr><th>Company</th><th class="num">Last week</th><th class="num">This week</th><th class="num">Change</th><th class="num">%</th><th class="num">Opened</th><th class="num">Closed</th></tr></thead><tbody>` +
+    top.map(m => `<tr data-c="${esc(m.c)}" class="${m.c === state.company ? "sel" : ""}"><td>${esc(m.c)}</td><td class="num">${fmt(m.a)}</td><td class="num">${fmt(m.b)}</td>
+      <td class="num ${cls(m.d)}">${signed(m.d)}</td><td class="num ${cls(m.d)}">${signedPct(m.p)}</td><td class="num">${fmt(m.opened)}</td><td class="num">${fmt(m.closed)}</td></tr>`).join("") + "</tbody>";
+}
+function weekFunctions(w, moves) {
+  const baseOf = Object.fromEntries(moves.map(m => [m.c, m.base]));
+  const rows = DATA.week_functions.filter(r => r.company_name in baseOf);
+  return Object.keys(FN_LABELS).map(fn => {
+    const f = rows.filter(r => r.fn === fn);
+    const a = f.filter(r => r.day === baseOf[r.company_name]).reduce((t, r) => t + r.n, 0);
+    const b = f.filter(r => r.day === w.last).reduce((t, r) => t + r.n, 0);
+    return { fn, label: FN_LABELS[fn], a, b, d: b - a };
+  }).filter(f => f.a || f.b);
+}
+function weekFnChart(fns) {
+  const f = [...fns].sort((p, q) => p.d - q.d);
+  Plotly.react("week-fn", [{
+    type: "bar", orientation: "h", y: f.map(x => x.label), x: f.map(x => x.d), text: f.map(x => signed(x.d)), textposition: "outside", cliponaxis: false,
+    customdata: f.map(x => [x.a, x.b]), marker: { color: f.map(x => x.d > 0 ? "#1BAF7A" : "#EB6834") },
+    hovertemplate: "<b>%{y}</b><br>%{customdata[0]} → %{customdata[1]} open (%{text})<extra></extra>",
+  }], { ...BASE, height: Math.max(220, 26 * f.length + 30), margin: { l: 120, r: 40, t: 0, b: 20 },
+    // Padded so the outside labels on negative bars don't run into the function names.
+    xaxis: { fixedrange: true, zeroline: true, zerolinecolor: "#8A8984", gridcolor: "#EEEDE8",
+             range: [Math.min(0, ...f.map(x => x.d)) * 1.4 - 1, Math.max(0, ...f.map(x => x.d)) * 1.3 + 1] }, yaxis: { fixedrange: true } }, CONFIG);
+}
+document.getElementById("week-table").addEventListener("click", e => { const c = e.target.closest("tr")?.dataset.c; if (c) focus(c); });
+
+function render() { kpis(); insights(); week(); trend(); flow(); movers(); heatmap(); workplace(); bubble(); familiesChart(); roles(); health(); }
 render();
 funnel();
 document.getElementById("movers").on("plotly_click", ev => focus(ev.points[0].y));

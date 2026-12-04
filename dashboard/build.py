@@ -43,6 +43,15 @@ QUERIES = {
         where is_active and is_successful
         order by snapshot_date
     """,
+    # Postings by function on recent days, for the week-over-week shift in "What changed this week".
+    "week_functions": """
+        select p.snapshot_date as day, c.company_name, c.peer_lens, p.job_function as fn, count(*) as n
+        from `{ds}.int_postings__classified` as p
+        inner join (select distinct company_slug, company_name, peer_lens from `{ds}.rpt_company_daily` where is_active) as c
+            using (company_slug)
+        where p.snapshot_date >= date_sub((select max(snapshot_date) from `{ds}.int_postings__classified`), interval 14 day)
+        group by 1, 2, 3, 4
+    """,
     "health": """
         select company_name, peer_lens, status_label, latest_status, postings_extracted,
                last_successful_date, latest_snapshot_date, share_pay_usable, share_workplace_not_stated
