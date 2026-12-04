@@ -40,7 +40,10 @@ class FetchWorkdayTest(unittest.TestCase):
         return FakeResponse({"total": self.total if json["offset"] == 0 else 0, "jobPostings": page})
 
     def get(self, url, timeout):
-        return FakeResponse({"jobPostingInfo": {"startDate": "2026-11-13", "jobDescription": "<p>x</p>"}})
+        if url.endswith("/job/7"):
+            raise sources.requests.ConnectionError("detail call dropped")
+        # Like Workday: the detail carries its own hex id, which must not replace the externalPath id.
+        return FakeResponse({"jobPostingInfo": {"id": "6b3f00aa", "startDate": "2026-11-13", "jobDescription": "<p>x</p>"}})
 
     def fetch(self, known):
         with mock.patch.object(sources.SESSION, "post", self.post), mock.patch.object(sources.SESSION, "get", self.get):
@@ -55,13 +58,23 @@ class FetchWorkdayTest(unittest.TestCase):
         self.assertEqual(jobs["/job/23"]["startDate"], "2026-11-13")
         self.assertNotIn("jobDescription", jobs["/job/23"])
 
+    def test_posting_id_stays_the_external_path(self):
+        # Until 2026-11-29 the detail's id overwrote this, so one posting flipped between two ids.
+        self.total = 25
+        jobs = self.fetch(frozenset())
+        self.assertEqual({j["id"] for j in jobs}, {f"/job/{i}" for i in range(24)})
+
+    def test_failed_detail_keeps_the_posting_without_detail(self):
+        self.total = 25
+        jobs = {j["id"]: j for j in self.fetch(frozenset())}
+        self.assertIn("/job/7", jobs)
+        self.assertNotIn("startDate", jobs["/job/7"])
+
     def test_short_listing_fails_the_board(self):
         self.total = 40
         with self.assertRaises(ValueError):
             self.fetch(frozenset())
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class HarvestSyntheticTest(unittest.TestCase):
@@ -92,3 +105,14 @@ class HarvestSyntheticTest(unittest.TestCase):
                 if a["rejected_at"]:
                     self.assertLessEqual(a["applied_at"][:10], a["rejected_at"][:10])
         self.assertGreater(hires, 60)  # about 80% of the 100 closed jobs are filled
+
+
+class SessionTest(unittest.TestCase):
+    def test_https_uses_the_standard_library_tls_context(self):
+        # Workday's firewall 429s urllib3's own TLS settings (2026-11-28); the stdlib context gets through.
+        self.assertIsInstance(sources.SESSION.get_adapter("https://acme.wd1.myworkdayjobs.com"), sources._StdlibTLSAdapter)
+        self.assertEqual(sources.SESSION.get_adapter("https://x").max_retries.total, 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
